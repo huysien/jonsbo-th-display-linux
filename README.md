@@ -14,6 +14,7 @@ Linux driver and control panel for the two-digit temperature display on **Jonsbo
 - **Highest / average / lowest** of the selected sensors, plus an adjustable offset.
 - **Top-bar icon** with the current temperature, using the GNOME *Ubuntu AppIndicators* extension.
 - **Check for Updates** from the app menu: downloads the new `.deb` from GitHub Releases, verifies it, and installs it.
+- **English and Vietnamese** interface (*Tiếng Việt*), following the system language by default or chosen from the settings window's menu.
 - Pure Python standard library + PyGObject. It needs no compiled code and no `hidapi`.
 
 ## Supported hardware
@@ -98,6 +99,7 @@ Open **Jonsbo TH** from the application menu, or run `jonsbo-th-gui`. Every chan
 | **Run in background** | Turns the background service on or off for your user |
 | **Top-bar icon** | Shows or hides the tray icon. It also enables the AppIndicators extension if it is off. |
 | **Show temperature next to icon** | Shows the number next to the tray icon |
+| **☰ → Language** | **System default**, **English** or **Tiếng Việt**. Applies immediately to the window and the tray menu. |
 | **Sensors · CPU / GPU / Drives / Motherboard / Other** | One switch per sensor, with its live reading. Enable the sensors the mode should be computed from. |
 
 Example: to show whichever is hotter, CPU or GPU, enable `CPU · Tctl` and `GPU · edge` and choose **Highest**.
@@ -136,7 +138,8 @@ Settings are stored in `~/.config/jonsbo-th/config.json`. The settings window an
   "mode": "max",
   "offset": 0,
   "interval": 0.5,
-  "tray_label": true
+  "tray_label": true,
+  "language": "auto"
 }
 ```
 
@@ -147,6 +150,7 @@ Settings are stored in `~/.config/jonsbo-th/config.json`. The settings window an
 | `offset` | Degrees to add (may be negative) |
 | `interval` | Update period in seconds (0.2–10) |
 | `tray_label` | Show the number next to the tray icon |
+| `language` | `auto` (follow `LC_ALL` / `LC_MESSAGES` / `LANG` / `LANGUAGE`), `en` or `vi` |
 
 ### 7. Run before login (optional)
 
@@ -197,6 +201,15 @@ byte:  0    1    2    3     4 … 63
 The display has two digits, so values are clamped to 0–99. This protocol was **reverse-engineered by the community**, not published by Jonsbo. Credit goes to [htkhiem/jonsbo-th-linux](https://github.com/htkhiem/jonsbo-th-linux) (GPL-3.0). This project is an independent Python implementation of the same protocol.
 
 For the full design, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). It covers the components, data flow, IPC files, D-Bus integration, packaging and design decisions.
+
+## Translations
+
+The interface text is translated with plain Python dictionaries, so there is no gettext tooling and no build step. English strings stay in the code wrapped in `_()`; each other language is one file:
+
+1. Copy `jonsbo_th_locale_vi.py` to `jonsbo_th_locale_<code>.py` (e.g. `de`) and translate the values of `TRANSLATIONS`. Keep the English keys and any `{placeholders}` unchanged.
+2. Add the language to `LANGUAGES` in `jonsbo_th_i18n.py`, with its name written in that language, e.g. `"de": "Deutsch"`.
+
+A missing entry falls back to English. Log messages and command-line help are not translated.
 
 ## Publishing a release (maintainers)
 

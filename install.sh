@@ -16,8 +16,11 @@ UNIT_DIR="$HOME/.config/systemd/user"
 UNIT="$UNIT_DIR/jonsbo-th.service"
 TRAY_UNIT="$UNIT_DIR/jonsbo-th-tray.service"
 EXT=ubuntu-appindicators@ubuntu.com
-DESKTOP="$HOME/.local/share/applications/io.github.jonsbo_th.Control.desktop"
-ICON="$HOME/.local/share/icons/hicolor/scalable/apps/io.github.jonsbo_th.Control.svg"
+DESKTOP="$HOME/.local/share/applications/com.huypham.jonsbo_th.desktop"
+ICON="$HOME/.local/share/icons/hicolor/scalable/apps/com.huypham.jonsbo_th.svg"
+# Application ID before 1.1.0; removed on install and uninstall.
+OLD_DESKTOP="$HOME/.local/share/applications/io.github.jonsbo_th.Control.desktop"
+OLD_ICON="$HOME/.local/share/icons/hicolor/scalable/apps/io.github.jonsbo_th.Control.svg"
 RULE=/etc/udev/rules.d/60-jonsbo-th-display.rules
 OLD_UNIT=/etc/systemd/system/jonsbo-th-display.service
 
@@ -28,7 +31,7 @@ fi
 
 if [ "$1" = "--uninstall" ]; then
     systemctl --user disable --now jonsbo-th.service jonsbo-th-tray.service 2>/dev/null || true
-    rm -rf "$PREFIX" "$UNIT" "$TRAY_UNIT" "$DESKTOP" "$ICON"
+    rm -rf "$PREFIX" "$UNIT" "$TRAY_UNIT" "$DESKTOP" "$ICON" "$OLD_DESKTOP" "$OLD_ICON"
     systemctl --user daemon-reload
     if [ -e "$RULE" ]; then sudo rm -f "$RULE" && sudo udevadm control --reload-rules; fi
     echo "Uninstalled (settings kept in ~/.config/jonsbo-th)."
@@ -37,11 +40,12 @@ fi
 
 # 1. Program files
 mkdir -p "$PREFIX" "$UNIT_DIR" "$(dirname "$DESKTOP")" "$(dirname "$ICON")"
-install -m 0644 jonsbo_th_common.py jonsbo_th_update.py "$PREFIX/"
+install -m 0644 jonsbo_th_common.py jonsbo_th_update.py jonsbo_th_i18n.py jonsbo_th_locale_*.py "$PREFIX/"
 install -m 0755 jonsbo-th-daemon jonsbo-th-gui jonsbo-th-tray "$PREFIX/"
 mkdir -p "$PREFIX/icons"
 install -m 0644 icons/jonsbo-th-tray-symbolic.svg "$PREFIX/icons/"
 install -m 0644 jonsbo-th.svg "$ICON"
+rm -f "$OLD_DESKTOP" "$OLD_ICON"
 
 # 2. Permission to write to the display: plugdev group + the logged-in desktop user.
 RULE_TEXT='SUBSYSTEM=="hidraw", ATTRS{idVendor}=="5131", ATTRS{idProduct}=="2007", GROUP="plugdev", MODE="0660", TAG+="uaccess"'
@@ -105,8 +109,10 @@ Type=Application
 Name=Jonsbo TH
 Comment=Temperature display for Jonsbo TH AIO coolers
 Comment[vi]=Màn hình nhiệt độ tản nước Jonsbo TH
+Keywords=jonsbo;aio;cooler;temperature;display;
+Keywords[vi]=jonsbo;aio;tản nhiệt;tản nước;nhiệt độ;màn hình;
 Exec=/usr/bin/python3 $PREFIX/jonsbo-th-gui
-Icon=io.github.jonsbo_th.Control
+Icon=com.huypham.jonsbo_th
 Categories=System;Monitor;
 EOF
 

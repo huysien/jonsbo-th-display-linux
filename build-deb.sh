@@ -19,7 +19,7 @@ d() { mkdir -p "$BUILD$1"; }
 
 # ---- program files
 d "$LIB/icons"
-install -m 0644 jonsbo_th_common.py jonsbo_th_update.py "$BUILD$LIB/"
+install -m 0644 jonsbo_th_common.py jonsbo_th_update.py jonsbo_th_i18n.py jonsbo_th_locale_*.py "$BUILD$LIB/"
 install -m 0755 jonsbo-th-daemon jonsbo-th-gui jonsbo-th-tray "$BUILD$LIB/"
 install -m 0644 icons/jonsbo-th-tray-symbolic.svg "$BUILD$LIB/icons/"
 
@@ -30,19 +30,20 @@ done
 
 # ---- desktop integration
 d /usr/share/applications
-cat > "$BUILD/usr/share/applications/io.github.jonsbo_th.Control.desktop" <<EOF
+cat > "$BUILD/usr/share/applications/com.huypham.jonsbo_th.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Jonsbo TH
 Comment=Temperature display for Jonsbo TH AIO coolers
 Comment[vi]=Màn hình nhiệt độ tản nước Jonsbo TH
 Exec=jonsbo-th-gui
-Icon=io.github.jonsbo_th.Control
+Icon=com.huypham.jonsbo_th
 Categories=System;Monitor;
 Keywords=jonsbo;aio;cooler;temperature;display;
+Keywords[vi]=jonsbo;aio;tản nhiệt;tản nước;nhiệt độ;màn hình;
 EOF
 d /usr/share/icons/hicolor/scalable/apps
-install -m 0644 jonsbo-th.svg "$BUILD/usr/share/icons/hicolor/scalable/apps/io.github.jonsbo_th.Control.svg"
+install -m 0644 jonsbo-th.svg "$BUILD/usr/share/icons/hicolor/scalable/apps/com.huypham.jonsbo_th.svg"
 
 # ---- device permission: the logged-in desktop user (uaccess) and the plugdev group
 d /usr/lib/udev/rules.d

@@ -26,7 +26,7 @@ jobs:
           fi
 
       - name: Check Python syntax
-        run: python3 -m py_compile jonsbo_th_common.py jonsbo_th_update.py jonsbo-th-daemon jonsbo-th-gui jonsbo-th-tray
+        run: python3 -m py_compile jonsbo_th_common.py jonsbo_th_update.py jonsbo_th_i18n.py jonsbo_th_locale_*.py jonsbo-th-daemon jonsbo-th-gui jonsbo-th-tray
 
       - name: Build .deb
         run: ./build-deb.sh

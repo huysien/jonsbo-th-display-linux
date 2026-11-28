@@ -8,7 +8,10 @@ import os
 import tempfile
 import time
 
-VERSION = "1.0.2"
+import jonsbo_th_i18n as i18n
+from jonsbo_th_i18n import _
+
+VERSION = "1.1.0"
 GITHUB_REPO = "huysien/jonsbo-th-display-linux"
 HOMEPAGE = f"https://github.com/{GITHUB_REPO}"
 
@@ -23,7 +26,8 @@ CONFIG_PATH = os.path.join(CONFIG_DIR, "config.json")
 RUNTIME_DIR = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir(), APP_NAME)
 STATUS_PATH = os.path.join(RUNTIME_DIR, "status.json")
 
-# hwmon driver name -> (category key, label prefix)
+# hwmon driver name -> (category key, label prefix). Prefixes and category labels are English
+# source strings, translated with _() when sensors are listed / shown.
 DRIVER_INFO = {
     "k10temp": ("cpu", "CPU"),
     "zenpower": ("cpu", "CPU"),
@@ -44,7 +48,8 @@ CATEGORIES = [("cpu", "CPU"), ("gpu", "GPU"), ("disk", "Drives"), ("board", "Mot
 # Sensors selected when there is no config yet: first match wins.
 DEFAULT_SENSORS = ["k10temp/Tctl", "zenpower/Tdie", "coretemp/Package id 0"]
 
-DEFAULT_CONFIG = {"sensors": None, "mode": "max", "offset": 0, "interval": 0.5, "tray_label": True}
+DEFAULT_CONFIG = {"sensors": None, "mode": "max", "offset": 0, "interval": 0.5, "tray_label": True,
+                  "language": "auto"}
 
 
 # ---------------------------------------------------------------- sensors
@@ -84,6 +89,7 @@ def list_sensors():
         dev_key = driver if seen[driver] == 1 else f"{driver}#{seen[driver]}"
         category, prefix = DRIVER_INFO.get(driver) or (
             ("other", "Network") if driver.startswith(("r8169", "igc", "e1000e", "iwlwifi", "mt7921")) else ("other", driver))
+        prefix = _(prefix)
         if seen[driver] > 1:
             prefix = f"{prefix} {seen[driver]}"
         inputs = sorted(glob.glob(os.path.join(hw, "temp*_input")),
@@ -152,6 +158,8 @@ def load_config():
     if cfg["mode"] not in MODES:
         cfg["mode"] = "max"
     cfg["tray_label"] = bool(cfg["tray_label"])
+    if not isinstance(cfg["language"], str) or cfg["language"] not in i18n.LANGUAGES:
+        cfg["language"] = "auto"
     if cfg["sensors"] is not None and not isinstance(cfg["sensors"], list):
         cfg["sensors"] = None
     try:

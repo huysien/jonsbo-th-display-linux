@@ -15,6 +15,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import jonsbo_th_common as jt  # noqa: E402
+import jonsbo_th_i18n as i18n  # noqa: E402
+from jonsbo_th_i18n import _  # noqa: E402
 
 from gi.repository import Gio, GLib  # noqa: E402
 
@@ -22,7 +24,7 @@ HERE = os.path.dirname(os.path.realpath(__file__))
 GUI = os.path.join(HERE, "jonsbo-th-gui")
 ICON_NAME = "jonsbo-th-tray-symbolic"
 ICON_DIR = os.path.join(HERE, "icons")  # contains jonsbo-th-tray-symbolic.svg
-MODE_LABELS = {"max": "Highest", "avg": "Average", "min": "Lowest"}
+MODE_LABELS = {"max": "Highest", "avg": "Average", "min": "Lowest"}  # English; shown via _()
 REFRESH_MS = 1000
 
 SNI_PATH = "/StatusNotifierItem"
@@ -126,6 +128,7 @@ class Tray:
         self.revision = 1
         self.config = jt.load_config()
         self.cfg_mtime = jt.config_mtime()
+        i18n.set_language(self.config["language"])
         self.sensors = jt.list_sensors()
         self.shown = None
         self.state_text = ""
@@ -154,7 +157,7 @@ class Tray:
                   None, Gio.DBusCallFlags.NONE, -1, None, None)
         print("Registered with StatusNotifierWatcher", file=sys.stderr, flush=True)
 
-    def _watcher_down(self, *_):
+    def _watcher_down(self, *_args):
         print("StatusNotifierWatcher not available (is the Ubuntu AppIndicators extension enabled?)",
               file=sys.stderr, flush=True)
 
@@ -193,17 +196,17 @@ class Tray:
         items = [
             (ID_HEADER, {"label": self.state_text or "Jonsbo TH", "enabled": False}),
             (SEP_IDS[0], {"type": "separator"}),
-            (ID_OPEN, {"label": "Open Jonsbo TH"}),
+            (ID_OPEN, {"label": _("Open Jonsbo TH")}),
             (SEP_IDS[1], {"type": "separator"}),
         ]
         for m in jt.MODES:
-            items.append((ID_MODE[m], {"label": MODE_LABELS[m], "toggle-type": "radio",
+            items.append((ID_MODE[m], {"label": _(MODE_LABELS[m]), "toggle-type": "radio",
                                        "toggle-state": 1 if m == mode else 0}))
         items += [
             (SEP_IDS[2], {"type": "separator"}),
-            (ID_LABEL, {"label": "Show temperature next to icon", "toggle-type": "checkmark",
+            (ID_LABEL, {"label": _("Show temperature next to icon"), "toggle-type": "checkmark",
                         "toggle-state": 1 if self.config["tray_label"] else 0}),
-            (ID_HIDE, {"label": "Hide icon"}),
+            (ID_HIDE, {"label": _("Hide icon")}),
         ]
         return items
 
@@ -289,18 +292,20 @@ class Tray:
         m = jt.config_mtime()
         if m != self.cfg_mtime:
             self.config, self.cfg_mtime = jt.load_config(), m
+            i18n.set_language(self.config["language"])  # the GUI may have changed it
 
         status = jt.read_status()
         if status is not None and not status.get("error"):
             shown = status.get("shown")
-            state = f"{shown}°C · {MODE_LABELS[self.config['mode']]}" if shown is not None else "No data"
+            mode = _(MODE_LABELS[self.config["mode"]])
+            state = f"{shown}°C · {mode}" if shown is not None else _("No data")
         elif status is not None:
             shown = status.get("shown")
-            state = f"Error: {status['error']}"
+            state = _("Error: {error}").format(error=_(status["error"]))  # daemon messages are in the catalog
         else:
-            value, _ = jt.compute(self.config, self.sensors)
+            value, _readings = jt.compute(self.config, self.sensors)
             shown = jt.display_digits(value) if value is not None else None
-            state = "Background service not running"
+            state = _("Background service not running")
 
         label = f"{shown}°C" if (shown is not None and self.config["tray_label"]) else ""
         if label != self.label:
@@ -309,7 +314,7 @@ class Tray:
         if state != self.state_text:
             self.state_text = state
             self._emit(SNI_PATH, "org.kde.StatusNotifierItem", "NewToolTip")
-        layout_key = (self.state_text, self.config["mode"], self.config["tray_label"])
+        layout_key = (self.state_text, self.config["mode"], self.config["tray_label"], i18n.current_language())
         if layout_key != getattr(self, "_layout_key", None):
             self._layout_key = layout_key
             self.revision += 1
@@ -325,7 +330,7 @@ def main():
     except ImportError:
         signal_add = GLib.unix_signal_add
     for sig in (signal.SIGINT, signal.SIGTERM):
-        signal_add(GLib.PRIORITY_DEFAULT, sig, lambda *_: (loop.quit(), False)[1])
+        signal_add(GLib.PRIORITY_DEFAULT, sig, lambda *_args: (loop.quit(), False)[1])
     Tray(loop).start()
     loop.run()
     return 0

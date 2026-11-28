@@ -14,6 +14,7 @@ import urllib.error
 import urllib.request
 
 import jonsbo_th_common as jt
+from jonsbo_th_i18n import _
 
 API_LATEST = f"https://api.github.com/repos/{jt.GITHUB_REPO}/releases/latest"
 USER_AGENT = f"jonsbo-th/{jt.VERSION} (update check)"
@@ -94,22 +95,22 @@ def fetch_latest():
         if e.code == 404:
             return None
         if e.code == 403:
-            raise UpdateError("GitHub rate limit reached, try again later.") from e
-        raise UpdateError(f"GitHub returned HTTP {e.code}.") from e
+            raise UpdateError(_("GitHub rate limit reached, try again later.")) from e
+        raise UpdateError(_("GitHub returned HTTP {code}.").format(code=e.code)) from e
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         reason = getattr(e, "reason", e)
-        raise UpdateError(f"Cannot reach GitHub: {reason}") from e
+        raise UpdateError(_("Cannot reach GitHub: {reason}").format(reason=reason)) from e
     except ValueError as e:
-        raise UpdateError("Unexpected response from GitHub.") from e
+        raise UpdateError(_("Unexpected response from GitHub.")) from e
     return parse_release(data)
 
 
 def download_deb(release, dest_dir=None):
     """Download the release's .deb, verify its SHA-256 if GitHub published one. Returns the path."""
     if not release.deb_url:
-        raise UpdateError("This release has no .deb package attached.")
+        raise UpdateError(_("This release has no .deb package attached."))
     if not release.deb_url.startswith(ALLOWED_DOWNLOAD_HOSTS):
-        raise UpdateError("Refusing to download from an unexpected address.")
+        raise UpdateError(_("Refusing to download from an unexpected address."))
     dest_dir = dest_dir or os.path.join(
         os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), jt.APP_NAME)
     os.makedirs(dest_dir, exist_ok=True)
@@ -127,10 +128,10 @@ def download_deb(release, dest_dir=None):
             os.unlink(tmp)
         except OSError:
             pass
-        raise UpdateError(f"Download failed: {getattr(e, 'reason', e)}") from e
+        raise UpdateError(_("Download failed: {reason}").format(reason=getattr(e, "reason", e))) from e
     if release.deb_sha256 and sha.hexdigest() != release.deb_sha256:
         os.unlink(tmp)
-        raise UpdateError("Downloaded file does not match the published checksum.")
+        raise UpdateError(_("Downloaded file does not match the published checksum."))
     os.replace(tmp, path)
     os.chmod(path, 0o644)  # apt's sandbox user must be able to read it
     return path
